@@ -1,0 +1,133 @@
+---
+date: '2026-12-14'
+headline: Smart Plant Pot
+image: ../../imgs/blog/plant-pot/hero.jpg
+previewText: 'I just finished my latest project: a plant pot that adjusts its color based on the moisture of the potting soil. It also syncs the data to my Home Assistant.'
+---
+
+import Figure from '../../components/blog/Figure.astro';
+import wiringImg from '../../imgs/blog/plant-pot/wiring.svg';
+import electronicsImg from '../../imgs/blog/plant-pot/electronics.jpg';
+import usbCableImg from '../../imgs/blog/plant-pot/usb-cable.jpg';
+import sensorImg from '../../imgs/blog/plant-pot/assembled-sensor.jpg';
+import ledRingImg from '../../imgs/blog/plant-pot/led-ring.jpg';
+import Gallery from '../../components/blog/Gallery.astro';
+import StlViewer from '../../components/blog/StlViewer.astro';
+import bottomStl from '../../models/plant-pot/bottom.stl?url';
+import containerStl from '../../models/plant-pot/container.stl?url';
+import ringStl from '../../models/plant-pot/ring.stl?url';
+import potStl from '../../models/plant-pot/pot.stl?url';
+
+{/*
+  Images: put them in src/imgs/blog/plant-pot/ and either use plain markdown
+    ![Alt text](../../imgs/blog/plant-pot/wiring.jpg)
+  or, for a caption, import them and use <Figure>:
+    import wiringImg from '../../imgs/blog/plant-pot/wiring.jpg';
+    <Figure src={wiringImg} alt="Wiring diagram" caption="..." />
+
+  A header image for the blog list goes into the frontmatter: image: ../../imgs/blog/plant-pot/xyz.jpg
+*/}
+
+_LLM disclaimer: This blog post was handwritten and checked for grammar and typos by an LLM. The Home Assistant setup steps and the wiring diagram were created by an LLM based on my project files._
+
+You can find the code & 3D model on [GitHub](https://github.com/Vincenius/smart-plant-pot).
+
+- [The Hardware](#the-hardware)
+- [3D Printed Case](#3d-printed-case)
+- [Wiring](#wiring)
+- [Software](#software)
+  - [Adding it to Home Assistant](#adding-it-to-home-assistant)
+- [Conclusion](#conclusion)
+
+## The Hardware
+
+_\* The product links are not affiliate links; they're where I bought the parts (Germany)._
+
+What's been used for the pot:
+
+- 3D printed case
+- [Adafruit ESP32 Feather V2](https://www.berrybase.de/adafruit-esp32-feather-v2-8mb-flash-2-mb-psram)
+- [Li-Ion 3.7V, 5000mAh Battery](https://www.berrybase.de/soldered-li-ion-akku-lithium-polymer-105573-3-7v-5000mah-mit-2-pin-jst-stecker)
+- [2x LED strips (blue & red)](https://www.amazon.de/dp/B0D3T8R8HF)
+- [Seeed Grove - Capacitive Soil Moisture Sensor](https://www.berrybase.de/seeed-grove-kapazitiver-boden-feuchtigkeitssensor-korrosionsbestaendig)
+- [Resistors (1x 2.2kΩ & 1x 470Ω)](https://www.berrybase.de/525-teiliges-metallschichtwiderstands-sortiment-in-kunststoffbox)
+- Jumper Wires
+- [USB-C Panel Mount](https://www.berrybase.de/en/detail/019681672b6772a5abccdd2c31a9a077) (for charging)
+- 4x Screws 2.5x10mm (for the bottom)
+- 4x Screws 3.0x16mm (for the electronics container, the ring and the plant pot)
+- Electrical Tape (optional)
+
+What I additionally used for building / assembling it:
+
+- Soldering Equipment
+- Wire Stripper
+
+## 3D Printed Case
+
+This is the first 3D design I've ever created. For that, I used Rhino 3D – a recommendation from a friend who helped me get into 3D design. If I built another pot, I would do a few things differently (see [conclusion](#conclusion)), but for the first version it worked surprisingly well.
+
+It consists of 4 parts:
+
+- the bottom
+- the container for the electronics
+- a ring for the LED strips
+- the plant pot (top part)
+
+<StlViewer
+  parts={[
+    { label: 'Bottom', src: bottomStl, color: '#ced4da' },
+    { label: 'Electronics container', src: containerStl, color: '#e9ecef' },
+    { label: 'LED ring', src: ringStl, color: '#74c0fc' },
+    { label: 'Plant pot', src: potStl, color: '#f8f9fa' },
+  ]}
+/>
+
+The electronics go into the part at the bottom. The cables + LED strips are led through the hole on top and through the gap in the ring. Then the LED strips can be glued to the ring. The moisture sensor goes through the hole as well and then through the slot in the plant pot. The USB-C panel mount sits in the opening of the electronics container and is plugged into the USB-C port of the ESP32, so the battery can be charged without opening the case. The electronics container, the ring and the plant pot are screwed together with four 3.0x16mm screws, and the bottom is attached with four 2.5x10mm screws. When everything was assembled, I used silicone to close the gap at the bottom of the plant pot where the moisture sensor went through.
+
+<Gallery
+  label="Building the plant pot"
+  slides={[
+    { src: electronicsImg, alt: 'The electronics container from above with the ESP32 Feather, the battery and the wiring inside', caption: 'The electronics in the container' },
+    { src: sensorImg, alt: 'View into the empty assembled plant pot with the moisture sensor sticking up through the slot in the bottom', caption: 'The assembled pot with the moisture sensor sticking through the slot' },
+    { src: ledRingImg, alt: 'Close-up of the LED ring glowing red between the electronics container and the plant pot', caption: 'The LED ring when the soil is too dry' },
+    { src: usbCableImg, alt: 'The finished plant pot with a USB-C cable plugged into the panel mount and the blue LED ring lit', caption: 'Charging via the USB-C panel mount' },
+  ]}
+/>
+
+## Wiring
+
+The parts were soldered as shown in the image:
+
+<Figure src={wiringImg} alt="Wiring diagram: the soil moisture sensor, both LED strips with their resistors, the battery and the USB-C panel mount connected to the ESP32 Feather V2" />
+
+## Software
+
+The software was vibe-coded and can be found on [GitHub](https://github.com/Vincenius/smart-plant-pot). If the moisture is less than 10%, the red LED will light up. Otherwise, the blue LED is on. It checks the moisture level 3 times a day (7am, 1pm, 10pm) and updates the values. The rest of the day, the device is in sleep mode. At 10pm it turns the LEDs off, and at 7am it turns them on again. I hope it will run for a few months without charging, but if it doesn't, I'll probably change this logic to only occasionally light the LEDs instead of having them visible the whole day. I also connected it to my Home Assistant via ESPHome.
+
+### Adding it to Home Assistant
+
+The ESPHome config is in the [repository](https://github.com/Vincenius/smart-plant-pot) (`firmware/esphome/plant-pot.yaml`).
+
+1. **Add the secrets:** the config expects a `secrets.yaml` with `wifi_ssid`, `wifi_password`, `plant_pot_api_key` and `plant_pot_ota_password`. If you create a new device in the ESPHome Device Builder, it generates an API key for you.
+2. **Flash the firmware:** I built the firmware with ESPHome and flashed the first version via USB with [ESPHome Web](https://web.esphome.io). After that, updates can be installed over Wi-Fi (see below).
+3. **Add the device:** as soon as the pot is connected to the Wi-Fi, Home Assistant discovers it. Go to *Settings → Devices & services*, click *Configure* on the new "Plant Pot" device and enter the API key.
+4. **Create the helpers:** a few settings are read from Home Assistant every time the pot wakes up. That way I can change them without flashing new firmware. Create them under *Settings → Devices & services → Helpers*. The entity ID comes from the name, so a number helper called "Plant Pot Voltage Dry" becomes `input_number.plant_pot_voltage_dry`.
+   - `input_number.plant_pot_voltage_dry`: sensor voltage at 0% moisture. I started with 1.95V (sensor in the air).
+   - `input_number.plant_pot_voltage_wet`: sensor voltage at 100% moisture. I started with 1.65V (freshly watered soil).
+   - `input_number.plant_pot_red_threshold`: the moisture in % below which the LED turns red (10 by default).
+   - `input_boolean.plant_pot_stay_awake`: keeps the pot awake instead of going to sleep, e.g. for updates.
+5. **Calibrate the sensor:** the pot also reports the raw sensor voltage ("Sensor Voltage"). Note the value when the soil is dry and right after watering, and put both values into the voltage helpers.
+
+After that, Home Assistant shows the soil moisture, the battery level, a "Needs Water" sensor and the current LED color. Because the pot sleeps most of the day, the values only change when it wakes up. To install an update over Wi-Fi, I switch on the "stay awake" helper, wait until the pot wakes up the next time and install the update from the ESPHome Device Builder. When I switch the helper off again, the pot goes back to sleep.
+
+## Conclusion
+
+At the moment, there are a few things that are open. I can't reliably tell how long the battery will last without charging. I will monitor that and will update the post as soon as I know.
+
+And I'll have to wait to see if the silicone works in the long run to prevent water from trickling into the electronics.
+
+For a new version of the plant pot, I would do the following things:
+
+- **Make it bigger:** it was quite fiddly to get all the electronics into the bottom box.
+- **Add a refresh button:** if I water the plant, I still have to wait up to a few hours until the color refreshes. This could be solved by a small button somewhere to refresh the values.
+- **Use green instead of blue:** I chose blue because it's the color of water. But it doesn't go very well with the color of the green plants, so I would use green for a watered plant next time.

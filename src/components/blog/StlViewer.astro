@@ -1,0 +1,260 @@
+---
+// Interactive STL viewer for .mdx blog posts: drag to rotate, right-drag /
+// two fingers to move, scroll / pinch to zoom. One button per part plus "All parts".
+// STL files are expected in Z-up orientation (as exported from Rhino) and in
+// their assembled positions. Import them with `?url` in the post:
+//   import potUrl from '../../models/plant-pot/pot.stl?url';
+//   <StlViewer parts={[{ label: 'Pot', src: potUrl }]} />
+interface Part {
+  label: string;
+  src: string;
+  color?: string;
+}
+
+interface Props {
+  parts: Part[];
+  caption?: string;
+}
+
+const { parts, caption } = Astro.props;
+const defaultColors = ['#e9ecef', '#74c0fc', '#ced4da', '#adb5bd', '#dee2e6'];
+const partsWithColors = parts.map((part, i) => ({
+  ...part,
+  color: part.color ?? defaultColors[i % defaultColors.length],
+}));
+---
+
+<stl-viewer class="viewer" data-parts={JSON.stringify(partsWithColors)}>
+  <div class="stage" data-stage>
+    <p class="status" data-status>Loading 3D model…</p>
+  </div>
+  <div class="buttons" role="group" aria-label="Show part">
+    <button type="button" data-part="all" aria-pressed="true">All parts</button>
+    {partsWithColors.map((part, i) => (
+      <button type="button" data-part={i} aria-pressed="false">{part.label}</button>
+    ))}
+  </div>
+  <p class="hint">Drag to rotate · right-click or two fingers to move · scroll or pinch to zoom</p>
+  {caption && <p class="caption">{caption}</p>}
+</stl-viewer>
+
+<script>
+  import {
+    Box3,
+    Color,
+    DirectionalLight,
+    Group,
+    HemisphereLight,
+    Mesh,
+    MeshStandardMaterial,
+    PerspectiveCamera,
+    Scene,
+    Vector3,
+    WebGLRenderer,
+  } from 'three';
+  import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+  import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
+  import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+  type Part = { label: string; src: string; color: string };
+
+  class StlViewer extends HTMLElement {
+    private started = false;
+
+    connectedCallback() {
+      // Only load three.js scene + STL files once the viewer scrolls into view.
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          this.start();
+        }
+      }, { rootMargin: '200px' });
+      observer.observe(this);
+    }
+
+    private async start() {
+      if (this.started) return;
+      this.started = true;
+
+      const parts: Part[] = JSON.parse(this.dataset.parts ?? '[]');
+      const stage = this.querySelector<HTMLElement>('[data-stage]')!;
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>('[data-part]')];
+
+      const scene = new Scene();
+      scene.background = new Color('#f8f9fa');
+      scene.add(new HemisphereLight('#ffffff', '#868e96', 1.6));
+      const keyLight = new DirectionalLight('#ffffff', 1.8);
+      keyLight.position.set(3, 5, 4);
+      scene.add(keyLight);
+      const fillLight = new DirectionalLight('#ffffff', 0.6);
+      fillLight.position.set(-4, 2, -3);
+      scene.add(fillLight);
+
+      const camera = new PerspectiveCamera(35, 1, 0.1, 1000);
+      const renderer = new WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      stage.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.screenSpacePanning = true;
+
+      const resize = () => {
+        const { clientWidth, clientHeight } = stage;
+        renderer.setSize(clientWidth, clientHeight, false);
+        camera.aspect = clientWidth / clientHeight;
+        camera.updateProjectionMatrix();
+      };
+      resize();
+      new ResizeObserver(resize).observe(stage);
+
+      const model = new Group();
+      // Rhino exports Z-up, three.js is Y-up.
+      model.rotation.x = -Math.PI / 2;
+      scene.add(model);
+
+      const loader = new STLLoader();
+      let meshes: Mesh[];
+      try {
+        meshes = await Promise.all(
+          parts.map(async (part) => {
+            const geometry = toCreasedNormals(await loader.loadAsync(part.src), Math.PI / 6);
+            const material = new MeshStandardMaterial({ color: part.color, roughness: 0.6, metalness: 0 });
+            const mesh = new Mesh(geometry, material);
+            model.add(mesh);
+            return mesh;
+          }),
+        );
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'The 3D model could not be loaded.';
+        return;
+      }
+      status.remove();
+
+      // Frame the visible meshes: orbit around their center, keep the camera angle.
+      const frame = () => {
+        model.updateMatrixWorld(true);
+        const box = new Box3();
+        meshes.forEach((mesh) => mesh.visible && box.expandByObject(mesh));
+        const center = box.getCenter(new Vector3());
+        const radius = box.getSize(new Vector3()).length() / 2;
+        const distance = radius / Math.sin((camera.fov * Math.PI) / 360);
+        const direction = new Vector3(1, 0.7, 1.4).normalize();
+        camera.position.copy(center).addScaledVector(direction, distance * 1.1);
+        camera.near = distance / 100;
+        camera.far = distance * 100;
+        camera.updateProjectionMatrix();
+        controls.target.copy(center);
+        controls.minDistance = radius * 0.5;
+        controls.maxDistance = distance * 4;
+        controls.update();
+      };
+
+      const show = (selection: string) => {
+        meshes.forEach((mesh, i) => {
+          mesh.visible = selection === 'all' || selection === String(i);
+        });
+        buttons.forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.part === selection));
+        });
+        frame();
+      };
+      buttons.forEach((button) => {
+        button.addEventListener('click', () => show(button.dataset.part!));
+      });
+      show('all');
+
+      // Only render while the viewer is on screen.
+      const loop = () => {
+        controls.update();
+        renderer.render(scene, camera);
+      };
+      new IntersectionObserver((entries) => {
+        renderer.setAnimationLoop(entries.some((entry) => entry.isIntersecting) ? loop : null);
+      }).observe(stage);
+    }
+  }
+
+  customElements.define('stl-viewer', StlViewer);
+</script>
+
+<style>
+  .viewer {
+    display: block;
+    margin: 1.25em 0;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #f8f9fa;
+    border: 1px solid var(--mantine-color-gray-3);
+  }
+
+  .stage :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  .stage :global(canvas:active) {
+    cursor: grabbing;
+  }
+
+  .status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font-size: var(--mantine-font-size-sm);
+    color: var(--mantine-color-dimmed);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+    margin-top: 0.75em;
+  }
+
+  .buttons button {
+    font: inherit;
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+    padding: 0.35em 0.9em;
+    border-radius: var(--mantine-radius-xl);
+    border: 1px solid var(--mantine-color-blue-6);
+    background: transparent;
+    color: var(--mantine-color-blue-6);
+    cursor: pointer;
+  }
+
+  .buttons button:hover {
+    background: var(--mantine-color-blue-0);
+  }
+
+  .buttons button[aria-pressed='true'] {
+    background: var(--mantine-color-blue-6);
+    color: #fff;
+  }
+
+  .hint,
+  .caption {
+    margin: 0.5em 0 0;
+    font-size: var(--mantine-font-size-xs);
+    color: var(--mantine-color-dimmed);
+    text-align: center;
+  }
+
+  .caption {
+    font-size: var(--mantine-font-size-sm);
+  }
+</style>

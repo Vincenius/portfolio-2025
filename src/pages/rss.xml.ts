@@ -13,7 +13,7 @@ export async function GET(context) {
       .map((post) => ({
         title: post.data.headline || `Post from ${post.data.date}`,
         pubDate: new Date(post.data.date),
-        description: post.body.substring(0, 200) + '...',
+        description: post.data.previewText ?? post.body.substring(0, 200) + '...',
         link: post.data.previewText ? `/blog/${post.id}` : `/blog`,
       })),
   });

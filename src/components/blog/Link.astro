@@ -1,0 +1,8 @@
+---
+// Link used for markdown links in .mdx posts: external links open in a new tab,
+// in-page anchors (e.g. the table of contents) stay in the same tab.
+const { href, ...rest } = Astro.props;
+const isExternal = /^https?:\/\//.test(href ?? '');
+---
+
+<a href={href} {...rest} {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><slot /></a>

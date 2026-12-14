@@ -10,7 +10,7 @@ const markdownComponents = {
   ),
 };
 
-export default function BlogDetail({ post, activePath }) {
+export default function BlogDetail({ post, activePath, children, hero, rendered = false }) {
   if (!post) {
     return <div>Post not found</div>;
   }
@@ -28,6 +28,7 @@ export default function BlogDetail({ post, activePath }) {
         </Box>
 
         <Card className={styles.bubble} radius="lg" withBorder shadow="sm" p="lg">
+          {hero && <Card.Section mb="lg">{hero}</Card.Section>}
           {headline && (
             <Title order={1} mb={6} ta="center">
               {headline}
@@ -49,9 +50,11 @@ export default function BlogDetail({ post, activePath }) {
           )}
 
           <div className={styles.markdown}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-              {content}
-            </ReactMarkdown>
+            {rendered ? children : (
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                {content}
+              </ReactMarkdown>
+            )}
           </div>
         </Card>
       </Stack>
