@@ -37,7 +37,7 @@ export default function Home({ images, activePath }) {
         </Title>
         <Box className={styles.masonry} mb="lg">
           <Box className={styles.masonryItem}>
-            <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+            <Card className={styles.contentCard} radius="lg" withBorder>
               <Card.Section>
                 <Image src={images.mixroadie} alt="Mixroadie" h="auto" />
               </Card.Section>
@@ -64,7 +64,7 @@ export default function Home({ images, activePath }) {
           </Box>
 
           <Box className={styles.masonryItem}>
-            <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+            <Card className={styles.contentCard} radius="lg" withBorder>
               <Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
                 <Card radius="md" bg="#e6fcf5" p="xs" w={60} h={60} style={{ boxShadow: '0 0 0 2px rgba(8,127,91,0.35)' }}>
                   <Flex align="center" justify="center" h="100%" w="100%">
@@ -97,7 +97,7 @@ export default function Home({ images, activePath }) {
           </Box>
 
           <Box className={styles.masonryItem}>
-            <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+            <Card className={styles.contentCard} radius="lg" withBorder>
               <Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
                 <Card radius="md" bg="#e6fcf5" p="xs" w={60} h={60} style={{ boxShadow: '0 0 0 2px rgba(8,127,91,0.35)' }}>
                   <Image src={images.vincenius} alt="Vincenius Art Logo" w={40} h={40} />
@@ -126,7 +126,7 @@ export default function Home({ images, activePath }) {
           </Box>
 
           <Box className={styles.masonryItem}>
-            <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+            <Card className={styles.contentCard} radius="lg" withBorder>
               <Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
                 <Card radius="md" bg="#e6fcf5" p="xs" w={60} h={60} style={{ boxShadow: '0 0 0 2px rgba(8,127,91,0.35)' }}>
                   <Flex align="center" justify="center" h="100%" w="100%">
@@ -167,7 +167,7 @@ export default function Home({ images, activePath }) {
           </Box>
 
           <Box className={styles.masonryItem}>
-            <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+            <Card className={styles.contentCard} radius="lg" withBorder>
               <Flex gap="md" direction={{ base: 'column', xs: 'row' }}>
                 <Card radius="md" bg="#e6fcf5" p="xs" w={60} h={60} style={{ boxShadow: '0 0 0 2px rgba(8,127,91,0.35)' }}>
                   <Flex align="center" justify="center" h="100%" w="100%">
@@ -230,7 +230,7 @@ export default function Home({ images, activePath }) {
           </Box>
 
           <Box className={styles.masonryItem}>
-            <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+            <Card className={styles.contentCard} radius="lg" withBorder>
               <Card.Section>
                 <Image src={images.pckaiser} alt="PCKaiser" h="auto" />
               </Card.Section>
@@ -267,7 +267,7 @@ export default function Home({ images, activePath }) {
           </Box>
         </Box>
 
-        <Card padding={{ base: 'md', md: 'xl' }} radius="lg" withBorder>
+        <Card className={styles.contentCard} radius="lg" withBorder>
           <Title order={2} size="h4" mb={4}>
             More Projects
           </Title>

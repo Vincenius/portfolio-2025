@@ -39,3 +39,10 @@
     columns: 1;
   }
 }
+.contentCard {
+  --card-padding: var(--mantine-spacing-md);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    --card-padding: var(--mantine-spacing-xl);
+  }
+}
