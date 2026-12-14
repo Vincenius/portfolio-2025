@@ -40,9 +40,9 @@
   }
 }
 .contentCard {
-  --card-padding: var(--mantine-spacing-md);
+  --card-padding: var(--mantine-spacing-sm);
 
   @media (min-width: $mantine-breakpoint-md) {
-    --card-padding: var(--mantine-spacing-xl);
+    --card-padding: var(--mantine-spacing-lg);
   }
 }
