@@ -2,15 +2,18 @@
 date: '2026-12-14'
 headline: Smart Plant Pot
 image: ../../imgs/blog/plant-pot/hero.jpg
-previewText: 'I just finished my latest project: a plant pot that adjusts its color based on the moisture of the potting soil. It also syncs the data to my Home Assistant.'
+previewText: 'I just finished my latest project: an open source smart plant pot that adjusts its color based on the moisture of the potting soil. It also syncs the data to my Home Assistant.'
 ---
 
 import Figure from '../../components/blog/Figure.astro';
+import Note from '../../components/blog/Note.astro';
 import wiringImg from '../../imgs/blog/plant-pot/wiring.svg';
 import electronicsImg from '../../imgs/blog/plant-pot/electronics.jpg';
 import usbCableImg from '../../imgs/blog/plant-pot/usb-cable.jpg';
 import sensorImg from '../../imgs/blog/plant-pot/assembled-sensor.jpg';
 import ledRingImg from '../../imgs/blog/plant-pot/led-ring.jpg';
+import shelfImg from '../../imgs/blog/plant-pot/on-the-shelf.jpg';
+import homeAssistantImg from '../../imgs/blog/plant-pot/home-assistant.png';
 import Gallery from '../../components/blog/Gallery.astro';
 import StlViewer from '../../components/blog/StlViewer.astro';
 import bottomStl from '../../models/plant-pot/bottom.stl?url';
@@ -28,7 +31,9 @@ import potStl from '../../models/plant-pot/pot.stl?url';
   A header image for the blog list goes into the frontmatter: image: ../../imgs/blog/plant-pot/xyz.jpg
 */}
 
-_LLM disclaimer: This blog post was handwritten and checked for grammar and typos by an LLM. The Home Assistant setup steps and the wiring diagram were created by an LLM based on my project files._
+<Note title="LLM disclaimer">
+This blog post was handwritten and checked for grammar and typos by an LLM. The wiring diagram was created by an LLM based on my project files.
+</Note>
 
 You can find the code & 3D model on [GitHub](https://github.com/Vincenius/smart-plant-pot).
 
@@ -36,7 +41,6 @@ You can find the code & 3D model on [GitHub](https://github.com/Vincenius/smart-
 - [3D Printed Case](#3d-printed-case)
 - [Wiring](#wiring)
 - [Software](#software)
-  - [Adding it to Home Assistant](#adding-it-to-home-assistant)
 - [Conclusion](#conclusion)
 
 ## The Hardware
@@ -104,21 +108,9 @@ The parts were soldered as shown in the image:
 
 The software was vibe-coded and can be found on [GitHub](https://github.com/Vincenius/smart-plant-pot). If the moisture is less than 10%, the red LED will light up. Otherwise, the blue LED is on. It checks the moisture level 3 times a day (7am, 1pm, 10pm) and updates the values. The rest of the day, the device is in sleep mode. At 10pm it turns the LEDs off, and at 7am it turns them on again. I hope it will run for a few months without charging, but if it doesn't, I'll probably change this logic to only occasionally light the LEDs instead of having them visible the whole day. I also connected it to my Home Assistant via ESPHome.
 
-### Adding it to Home Assistant
+The step-by-step guide for adding it to Home Assistant is in the [README on GitHub](https://github.com/Vincenius/smart-plant-pot#firmware--home-assistant-setup).
 
-The ESPHome config is in the [repository](https://github.com/Vincenius/smart-plant-pot) (`firmware/esphome/plant-pot.yaml`).
-
-1. **Add the secrets:** the config expects a `secrets.yaml` with `wifi_ssid`, `wifi_password`, `plant_pot_api_key` and `plant_pot_ota_password`. If you create a new device in the ESPHome Device Builder, it generates an API key for you.
-2. **Flash the firmware:** I built the firmware with ESPHome and flashed the first version via USB with [ESPHome Web](https://web.esphome.io). After that, updates can be installed over Wi-Fi (see below).
-3. **Add the device:** as soon as the pot is connected to the Wi-Fi, Home Assistant discovers it. Go to *Settings → Devices & services*, click *Configure* on the new "Plant Pot" device and enter the API key.
-4. **Create the helpers:** a few settings are read from Home Assistant every time the pot wakes up. That way I can change them without flashing new firmware. Create them under *Settings → Devices & services → Helpers*. The entity ID comes from the name, so a number helper called "Plant Pot Voltage Dry" becomes `input_number.plant_pot_voltage_dry`.
-   - `input_number.plant_pot_voltage_dry`: sensor voltage at 0% moisture. I started with 1.95V (sensor in the air).
-   - `input_number.plant_pot_voltage_wet`: sensor voltage at 100% moisture. I started with 1.65V (freshly watered soil).
-   - `input_number.plant_pot_red_threshold`: the moisture in % below which the LED turns red (10 by default).
-   - `input_boolean.plant_pot_stay_awake`: keeps the pot awake instead of going to sleep, e.g. for updates.
-5. **Calibrate the sensor:** the pot also reports the raw sensor voltage ("Sensor Voltage"). Note the value when the soil is dry and right after watering, and put both values into the voltage helpers.
-
-After that, Home Assistant shows the soil moisture, the battery level, a "Needs Water" sensor and the current LED color. Because the pot sleeps most of the day, the values only change when it wakes up. To install an update over Wi-Fi, I switch on the "stay awake" helper, wait until the pot wakes up the next time and install the update from the ESPHome Device Builder. When I switch the helper off again, the pot goes back to sleep.
+<Figure src={homeAssistantImg} alt="The plant pot device page in Home Assistant showing battery 64%, display blue, needs water OK, soil moisture 88% and diagnostic values like battery voltage, sensor voltage and WiFi signal" caption="The plant pot in Home Assistant" />
 
 ## Conclusion
 
@@ -131,3 +123,6 @@ For a new version of the plant pot, I would do the following things:
 - **Make it bigger:** it was quite fiddly to get all the electronics into the bottom box.
 - **Add a refresh button:** if I water the plant, I still have to wait up to a few hours until the color refreshes. This could be solved by a small button somewhere to refresh the values.
 - **Use green instead of blue:** I chose blue because it's the color of water. But it doesn't go very well with the color of the green plants, so I would use green for a watered plant next time.
+- **Use a different USB-C panel mount:** The one I've used was a little too big.
+
+<Figure src={shelfImg} alt="The finished plant pot with its blue LED ring lit, standing on a wooden sideboard between other house plants" caption="The plant pot in its new spot next to my other plants" />

@@ -8,6 +8,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   site: 'https://vincentwill.com',
+  redirects: {
+    '/datenschutz-pckaiser': 'https://pckaiser.com/datenschutz/',
+  },
   integrations: [react(), mdx()],
   vite: {
     resolve: {
